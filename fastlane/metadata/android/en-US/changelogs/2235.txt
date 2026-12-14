@@ -1,0 +1,3 @@
+- Remove JCenter dependencies and migrate artifacts to official Maven/Google repositories
+- Remove Call Control dependency to keep FOSS builds clean
+- Add Fastlane store metadata and screenshots for F-Droid

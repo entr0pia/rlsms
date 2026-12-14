@@ -23,14 +23,26 @@ import androidx.recyclerview.widget.RecyclerView
 import com.moez.QKSMS.common.util.extensions.setVisible
 import io.reactivex.subjects.BehaviorSubject
 import io.reactivex.subjects.Subject
+import io.realm.OrderedCollectionChangeSet
 import io.realm.OrderedRealmCollection
+import io.realm.OrderedRealmCollectionChangeListener
 import io.realm.RealmList
 import io.realm.RealmModel
-import io.realm.RealmRecyclerViewAdapter
 import io.realm.RealmResults
 import timber.log.Timber
 
-abstract class QkRealmAdapter<T : RealmModel> : RealmRecyclerViewAdapter<T, QkViewHolder>(null, true) {
+abstract class QkRealmAdapter<T : RealmModel> : RecyclerView.Adapter<QkViewHolder>() {
+
+    private var adapterData: OrderedRealmCollection<T>? = null
+    private var attachedToRecyclerView = false
+
+    private val resultsListener = OrderedRealmCollectionChangeListener<RealmResults<T>> { _, changeSet ->
+        onCollectionChanged(changeSet)
+    }
+
+    private val listListener = OrderedRealmCollectionChangeListener<RealmList<T>> { _, changeSet ->
+        onCollectionChanged(changeSet)
+    }
 
     /**
      * This view can be set, and the adapter will automatically control the visibility of this view
@@ -41,7 +53,7 @@ abstract class QkRealmAdapter<T : RealmModel> : RealmRecyclerViewAdapter<T, QkVi
             if (field === value) return
 
             field = value
-            value?.setVisible(data?.isLoaded == true && data?.isEmpty() == true)
+            value?.setVisible(adapterData?.isLoaded == true && adapterData?.isEmpty() == true)
         }
 
     private val emptyListener: (OrderedRealmCollection<T>) -> Unit = { data ->
@@ -80,47 +92,92 @@ abstract class QkRealmAdapter<T : RealmModel> : RealmRecyclerViewAdapter<T, QkVi
         notifyDataSetChanged()
     }
 
-    override fun getItem(index: Int): T? {
+    fun getData(): OrderedRealmCollection<T>? = adapterData
+
+    override fun getItemCount(): Int {
+        return if (isDataValid()) adapterData?.size ?: 0 else 0
+    }
+
+    open fun getItem(index: Int): T? {
         if (index < 0) {
             Timber.w("Only indexes >= 0 are allowed. Input was: $index")
             return null
         }
 
-        return super.getItem(index)
+        val current = adapterData
+        return if (current != null && current.isValid && index < current.size) current[index] else null
     }
 
-    override fun updateData(data: OrderedRealmCollection<T>?) {
-        if (getData() === data) return
+    open fun updateData(data: OrderedRealmCollection<T>?) {
+        if (adapterData === data) return
 
-        removeListener(getData())
-        addListener(data)
+        if (attachedToRecyclerView) {
+            removeListener(adapterData)
+        }
+        adapterData = data
+        if (attachedToRecyclerView) {
+            addListener(adapterData)
+        }
 
         data?.run(emptyListener)
-
-        super.updateData(data)
+        notifyDataSetChanged()
     }
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
-        addListener(data)
+        attachedToRecyclerView = true
+        addListener(adapterData)
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
-        removeListener(data)
+        attachedToRecyclerView = false
+        removeListener(adapterData)
+    }
+
+    private fun isDataValid(): Boolean = adapterData?.isValid == true
+
+    private fun onCollectionChanged(changeSet: OrderedCollectionChangeSet) {
+        if (changeSet.state == OrderedCollectionChangeSet.State.INITIAL) {
+            notifyDataSetChanged()
+            return
+        }
+        for (range in changeSet.deletionRanges) {
+            notifyItemRangeRemoved(range.startIndex, range.length)
+        }
+        for (range in changeSet.insertionRanges) {
+            notifyItemRangeInserted(range.startIndex, range.length)
+        }
+        for (range in changeSet.changeRanges) {
+            notifyItemRangeChanged(range.startIndex, range.length)
+        }
     }
 
     private fun addListener(data: OrderedRealmCollection<T>?) {
+        if (data?.isValid != true) return
         when (data) {
-            is RealmResults<T> -> data.addChangeListener(emptyListener)
-            is RealmList<T> -> data.addChangeListener(emptyListener)
+            is RealmResults<T> -> {
+                data.addChangeListener(emptyListener)
+                data.addChangeListener(resultsListener)
+            }
+            is RealmList<T> -> {
+                data.addChangeListener(emptyListener)
+                data.addChangeListener(listListener)
+            }
         }
     }
 
     private fun removeListener(data: OrderedRealmCollection<T>?) {
+        if (data?.isValid != true) return
         when (data) {
-            is RealmResults<T> -> data.removeChangeListener(emptyListener)
-            is RealmList<T> -> data.removeChangeListener(emptyListener)
+            is RealmResults<T> -> {
+                data.removeChangeListener(emptyListener)
+                data.removeChangeListener(resultsListener)
+            }
+            is RealmList<T> -> {
+                data.removeChangeListener(emptyListener)
+                data.removeChangeListener(listListener)
+            }
         }
     }
 

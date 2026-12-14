@@ -1,0 +1,13 @@
+RLSMS is a clean, modern, and open-source replacement for the stock Android SMS/MMS app, forked and modernized from QKSMS.
+
+<b>Features:</b>
+
+<b>Clean and Customizable:</b> Material Design interface with millions of theme colors per app or per conversation, manual and automatic night/AMOLED black mode, and custom typography.
+
+<b>Powerful Messaging:</b> Full SMS and MMS support for photos, videos, contacts, and group chats, scheduled messages, delayed sending, dual-SIM / multi-SIM support, and full-text search.
+
+<b>Backup and Restore:</b> Fast local JSON backup and restore with built-in deduplication and duplicate message cleanup.
+
+<b>Private and Ad-Free:</b> Built-in conversation and number blocking, ad-free experience, and no analytics in FOSS builds.
+
+<b>Convenient:</b> Quick reply directly from notifications or popup dialog, swipe actions, and improved URL recognition including links adjacent to CJK characters.

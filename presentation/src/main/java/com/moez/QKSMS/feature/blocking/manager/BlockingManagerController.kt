@@ -48,7 +48,6 @@ class BlockingManagerController : QkController<BlockingManagerView, BlockingMana
 
         qksms.action.imageTintList = imageTintList
         callBlocker.action.imageTintList = imageTintList
-        callControl.action.imageTintList = imageTintList
         shouldIAnswer.action.imageTintList = imageTintList
     }
 
@@ -66,11 +65,6 @@ class BlockingManagerController : QkController<BlockingManagerView, BlockingMana
         callBlocker.action.isInvisible = state.blockingManager != Preferences.BLOCKING_MANAGER_CB
                 && state.callBlockerInstalled
 
-        callControl.action.setImageResource(getActionIcon(state.callControlInstalled))
-        callControl.action.isActivated = state.callControlInstalled
-        callControl.action.isInvisible = state.blockingManager != Preferences.BLOCKING_MANAGER_CC
-                && state.callControlInstalled
-
         shouldIAnswer.action.setImageResource(getActionIcon(state.siaInstalled))
         shouldIAnswer.action.isActivated = state.siaInstalled
         shouldIAnswer.action.isInvisible = state.blockingManager != Preferences.BLOCKING_MANAGER_SIA
@@ -85,7 +79,6 @@ class BlockingManagerController : QkController<BlockingManagerView, BlockingMana
     override fun activityResumed(): Observable<*> = activityResumedSubject
     override fun qksmsClicked(): Observable<*> = qksms.clicks()
     override fun callBlockerClicked(): Observable<*> = callBlocker.clicks()
-    override fun callControlClicked(): Observable<*> = callControl.clicks()
     override fun siaClicked(): Observable<*> = shouldIAnswer.clicks()
 
     override fun showCopyDialog(manager: String): Single<Boolean> = Single.create { emitter ->
