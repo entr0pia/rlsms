@@ -6,12 +6,14 @@ Download the latest APK from the [GitHub Releases](https://github.com/entr0pia/r
 
 ## Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/inbox.png" alt="Inbox" width="200" />
-  <img src="docs/screenshots/conversation.png" alt="Conversation" width="200" />
-  <img src="docs/screenshots/drawer.png" alt="Navigation Drawer" width="200" />
-  <img src="docs/screenshots/backup.png" alt="Backup and Restore" width="200" />
-</p>
+<table>
+  <tr>
+    <td><img src="docs/screenshots/inbox.png" alt="Inbox" /></td>
+    <td><img src="docs/screenshots/conversation.png" alt="Conversation" /></td>
+    <td><img src="docs/screenshots/drawer.png" alt="Navigation Drawer" /></td>
+    <td><img src="docs/screenshots/backup.png" alt="Backup and Restore" /></td>
+  </tr>
+</table>
 
 ## Reporting bugs
 
