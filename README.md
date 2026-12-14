@@ -4,6 +4,14 @@ RLSMS is a clean, modern, and open-source replacement to the [stock messaging ap
 
 Download the latest APK from the [GitHub Releases](https://github.com/entr0pia/rlsms/releases/latest).
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/inbox.png" alt="Inbox" width="260" />
+  <img src="docs/screenshots/conversation.png" alt="Conversation" width="260" />
+  <img src="docs/screenshots/backup.png" alt="Backup and Restore" width="260" />
+</p>
+
 ## Reporting bugs
 
 A great bug report contains a description of the problem and steps to reproduce the problem. We need to know what we're looking for and where to look for it.

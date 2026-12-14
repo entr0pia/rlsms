@@ -30,10 +30,12 @@ android {
         applicationId "com.entr0pia.RLSMS"
         minSdkVersion 23
         targetSdkVersion 33
-        versionCode 2233
-        versionName "3.11.3"
+        versionCode 2234
+        versionName "3.11.4"
         setProperty("archivesBaseName", "RLSMS-v${versionName}")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        def isFdroidBuild = project.hasProperty('fdroidBuild') && project.property('fdroidBuild').toString().toBoolean()
+        buildConfigField "boolean", "FDROID_BUILD", "${isFdroidBuild}"
     }
 
     Properties localProps = new Properties()

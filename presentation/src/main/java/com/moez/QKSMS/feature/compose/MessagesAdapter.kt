@@ -38,6 +38,7 @@ import com.moez.QKSMS.common.base.QkRealmAdapter
 import com.moez.QKSMS.common.base.QkViewHolder
 import com.moez.QKSMS.common.util.Colors
 import com.moez.QKSMS.common.util.DateFormatter
+import com.moez.QKSMS.common.util.MessageLinkifier
 import com.moez.QKSMS.common.util.TextViewStyler
 import com.moez.QKSMS.common.util.extensions.dpToPx
 import com.moez.QKSMS.common.util.extensions.forwardTouches
@@ -273,7 +274,7 @@ class MessagesAdapter @Inject constructor(
             false -> TextViewStyler.SIZE_PRIMARY
         })
 
-        holder.body.text = messageText
+        MessageLinkifier.applyLinks(holder.body, messageText)
         holder.body.setVisible(message.isSms() || messageText.isNotBlank())
         holder.body.setBackgroundResource(getBubble(
                 emojiOnly = emojiOnly,

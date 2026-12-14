@@ -40,6 +40,9 @@ class AboutController : QkController<AboutView, Unit, AboutPresenter>(), AboutVi
 
     override fun onViewCreated() {
         version.summary = BuildConfig.VERSION_NAME
+        if (BuildConfig.FDROID_BUILD) {
+            checkUpdate.visibility = View.GONE
+        }
     }
 
     override fun onAttach(view: View) {
