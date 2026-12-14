@@ -36,14 +36,18 @@ buildscript {
 
     ext.abiCodes = ['armeabi-v7a': 1, 'arm64-v8a': 2]
 
+    def useChinaMirrors = project.hasProperty('useChinaMirrors') && project.property('useChinaMirrors').toString().toBoolean() ||
+            System.getenv('USE_CHINA_MIRRORS') == 'true'
+
     repositories {
-        maven { url "https://maven.aliyun.com/repository/public" }
-        maven { url "https://maven.aliyun.com/repository/google" }
+        if (useChinaMirrors) {
+            maven { url "https://maven.aliyun.com/repository/public" }
+            maven { url "https://maven.aliyun.com/repository/google" }
+            maven { url "https://maven.aliyun.com/repository/jcenter" }
+        }
         google()
         mavenCentral()
         gradlePluginPortal()
-        maven { url "https://maven.aliyun.com/repository/jcenter" }
-        jcenter()
     }
 
     dependencies {
@@ -56,14 +60,20 @@ buildscript {
 }
 
 allprojects {
+    def useChinaMirrors = project.hasProperty('useChinaMirrors') && project.property('useChinaMirrors').toString().toBoolean() ||
+            System.getenv('USE_CHINA_MIRRORS') == 'true'
+
     repositories {
-        maven { url "https://maven.aliyun.com/repository/public" }
-        maven { url "https://maven.aliyun.com/repository/google" }
+        if (useChinaMirrors) {
+            maven { url "https://maven.aliyun.com/repository/public" }
+            maven { url "https://maven.aliyun.com/repository/google" }
+            maven { url "https://maven.aliyun.com/repository/jcenter" }
+        }
         google()
         mavenCentral()
         maven { url "https://jitpack.io" }
-        maven { url "https://maven.aliyun.com/repository/jcenter" }
         jcenter()
+        maven { url "https://maven.aliyun.com/repository/jcenter" }
         maven {
             name 'glide-snapshot'
             url 'https://oss.sonatype.org/content/repositories/snapshots'
