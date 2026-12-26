@@ -12,10 +12,9 @@ import io.reactivex.Single
 import io.reactivex.schedulers.Schedulers
 import org.json.JSONObject
 import timber.log.Timber
-import java.io.BufferedReader
-import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -68,7 +67,7 @@ class UpdateManager @Inject constructor(
 
         val tagName = json.optString("tag_name", "").trim()
         val releaseName = json.optString("name", tagName)
-        val body = json.optString("body", "").trim()
+        val body = formatChangelog(json.optString("body", ""), isChineseLocale())
         val htmlUrl = json.optString("html_url", "https://github.com/entr0pia/rlsms/releases")
         val apkUrls = mutableListOf<String>()
         val assets = json.optJSONArray("assets")
@@ -124,15 +123,48 @@ class UpdateManager @Inject constructor(
 
         val cleanTag = tagName
         val apkDownloadUrl = extractApkUrl(cleanTag)
+        val changelog = extractChangelogFromWeb(cleanTag)
         val hasUpdate = isNewerVersion(BuildConfig.VERSION_NAME, cleanTag)
 
         return UpdateInfo(
             hasUpdate = hasUpdate,
             latestTag = cleanTag,
             releaseName = "Release $cleanTag",
-            changelog = "",
+            changelog = changelog,
             downloadUrl = apkDownloadUrl
         )
+    }
+
+    private fun extractChangelogFromWeb(cleanTag: String): String {
+        val releasePageUrl = "https://github.com/entr0pia/rlsms/releases/tag/$cleanTag"
+        return try {
+            val conn = (URL(releasePageUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8000
+                readTimeout = 8000
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Android; Mobile; rv:100.0) Gecko/100.0 Firefox/100.0")
+            }
+            if (conn.responseCode in 200..299) {
+                val html = conn.inputStream.bufferedReader().use { it.readText() }
+                val rawNotes = parseReleaseNotesFromHtml(html)
+                formatChangelog(rawNotes, isChineseLocale())
+            } else {
+                ""
+            }
+        } catch (e: Throwable) {
+            Timber.w(e, "Failed to extract release notes from web page")
+            ""
+        }
+    }
+
+    private fun isChineseLocale(): Boolean {
+        val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            context.resources.configuration.locales[0]
+        } else {
+            @Suppress("DEPRECATION")
+            context.resources.configuration.locale
+        } ?: Locale.getDefault()
+        return locale.language.equals("zh", ignoreCase = true)
     }
 
     private fun extractApkUrl(cleanTag: String): String {
@@ -216,6 +248,111 @@ class UpdateManager @Inject constructor(
     }
 
     companion object {
+        private const val SECTION_ZH = "更新日志"
+        private const val SECTION_EN = "Changelog"
+
+        internal fun parseReleaseNotesFromHtml(html: String): String {
+            val bodyRegex = Regex(
+                """data-test-selector=["']body-content["'][^>]*>(.*?)</div>""",
+                setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
+            )
+            val block = bodyRegex.find(html)?.groupValues?.get(1) ?: return ""
+            val withLineBreaks = block
+                .replace(Regex("""<h[1-6][^>]*>(.*?)</h[1-6]>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))) { match ->
+                    "\n### ${match.groupValues[1].trim()}\n"
+                }
+                .replace(Regex("""<li[^>]*>(.*?)</li>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))) { match ->
+                    "- ${match.groupValues[1].trim()}\n"
+                }
+                .replace(Regex("""<br\s*/?>""", RegexOption.IGNORE_CASE), "\n")
+                .replace(Regex("""</p>""", RegexOption.IGNORE_CASE), "\n")
+                .replace(Regex("""<[^>]+>"""), "")
+            return unescapeHtml(withLineBreaks).trim()
+        }
+
+        internal fun formatChangelog(raw: String, preferChinese: Boolean): String {
+            if (raw.isBlank()) return ""
+
+            val normalized = raw
+                .replace("\r\n", "\n")
+                .replace("\r", "\n")
+                .lines()
+                .filterNot { line ->
+                    val trimmed = line.trim()
+                    trimmed.startsWith("**Full Changelog**:", ignoreCase = true) ||
+                        trimmed.startsWith("Full Changelog:", ignoreCase = true)
+                }
+                .joinToString("\n")
+                .trim()
+
+            val sections = parseMarkdownSections(normalized)
+            val selected = if (sections.isNotEmpty()) {
+                val zh = sections[SECTION_ZH]
+                val en = sections[SECTION_EN]
+                when {
+                    preferChinese && !zh.isNullOrBlank() -> zh
+                    !preferChinese && !en.isNullOrBlank() -> en
+                    !zh.isNullOrBlank() -> zh
+                    !en.isNullOrBlank() -> en
+                    else -> normalized
+                }
+            } else {
+                normalized
+            }
+
+            return selected
+                .lines()
+                .map { it.trim() }
+                .map { line ->
+                    when {
+                        line.startsWith("- ") -> "• ${line.removePrefix("- ").trim()}"
+                        line.startsWith("* ") -> "• ${line.removePrefix("* ").trim()}"
+                        else -> line
+                    }
+                }
+                .joinToString("\n")
+                .replace(Regex("""\n{3,}"""), "\n\n")
+                .trim()
+        }
+
+        private fun parseMarkdownSections(text: String): Map<String, String> {
+            val result = linkedMapOf<String, String>()
+            var currentTitle: String? = null
+            val buffer = StringBuilder()
+
+            fun flush() {
+                val title = currentTitle ?: return
+                val content = buffer.toString().trim()
+                if (content.isNotEmpty()) {
+                    result[title] = content
+                }
+                buffer.setLength(0)
+            }
+
+            for (line in text.lines()) {
+                val headingMatch = Regex("""^#{1,6}\s+(.+)$""").matchEntire(line.trim())
+                if (headingMatch != null) {
+                    flush()
+                    currentTitle = headingMatch.groupValues[1].trim()
+                } else if (currentTitle != null) {
+                    buffer.append(line).append('\n')
+                }
+            }
+            flush()
+            return result
+        }
+
+        private fun unescapeHtml(text: String): String {
+            return text
+                .replace("&amp;", "&")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&#x27;", "'")
+                .replace("&nbsp;", " ")
+        }
+
         internal fun selectBestApkUrl(apkUrls: List<String>, supportedAbis: Array<String>): String? {
             if (apkUrls.isEmpty()) return null
             if (apkUrls.size == 1) return apkUrls.first()

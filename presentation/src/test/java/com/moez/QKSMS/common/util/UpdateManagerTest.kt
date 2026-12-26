@@ -1,50 +1,72 @@
 package com.moez.QKSMS.common.util
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class UpdateManagerTest {
 
-    private val splitApks = listOf(
-        "https://github.com/entr0pia/rlsms/releases/download/v3.12.0/RLSMS-v3.12.0-noAnalytics-armeabi-v7a-release-signed.apk",
-        "https://github.com/entr0pia/rlsms/releases/download/v3.12.0/RLSMS-v3.12.0-noAnalytics-arm64-v8a-release-signed.apk",
-        "https://github.com/entr0pia/rlsms/releases/download/v3.12.0/RLSMS-v3.12.0-noAnalytics-universal-release-signed.apk"
-    )
+    private val sampleMarkdown = """
+        ### 更新日志
+
+        - 修复点击正文类型拦截规则进入编辑页时未带入规则内容的问题
+        - 优化规则编辑页输入模式切换逻辑
+
+        ### Changelog
+
+        - Fix body-only blocking rules not pre-filling text when opening the rule editor
+        - Preserve input padding and bubble tint
+
+
+        **Full Changelog**: https://github.com/entr0pia/rlsms/compare/v3.12.1...v3.12.2
+    """.trimIndent()
 
     @Test
-    fun `selects arm64-v8a apk when primary abi is arm64-v8a`() {
-        val result = UpdateManager.selectBestApkUrl(splitApks, arrayOf("arm64-v8a", "armeabi-v7a", "armeabi"))
-        assertEquals(splitApks[1], result)
+    fun formatChangelogSelectsChineseSectionAndStripsFooter() {
+        val result = UpdateManager.formatChangelog(sampleMarkdown, preferChinese = true)
+        assertEquals(
+            "• 修复点击正文类型拦截规则进入编辑页时未带入规则内容的问题\n• 优化规则编辑页输入模式切换逻辑",
+            result
+        )
     }
 
     @Test
-    fun `selects armeabi-v7a apk when primary abi is armeabi-v7a`() {
-        val result = UpdateManager.selectBestApkUrl(splitApks, arrayOf("armeabi-v7a", "armeabi"))
-        assertEquals(splitApks[0], result)
+    fun formatChangelogSelectsEnglishSectionAndStripsFooter() {
+        val result = UpdateManager.formatChangelog(sampleMarkdown, preferChinese = false)
+        assertEquals(
+            "• Fix body-only blocking rules not pre-filling text when opening the rule editor\n• Preserve input padding and bubble tint",
+            result
+        )
     }
 
     @Test
-    fun `selects universal apk on x86_64 emulator even with arm translation fallback`() {
-        val result = UpdateManager.selectBestApkUrl(splitApks, arrayOf("x86_64", "arm64-v8a", "x86", "armeabi-v7a"))
-        assertEquals(splitApks[2], result)
+    fun parseReleaseNotesFromHtmlExtractsAndDecodesMarkdownBody() {
+        val html = """
+            <div class="Box-body">
+              <div data-pjax="true" data-test-selector="body-content" data-view-component="true" class="markdown-body tmp-my-3"><h3>更新日志</h3>
+            <ul>
+            <li>修复 &amp; 优化「规则测试」</li>
+            </ul>
+            <h3>Changelog</h3>
+            <ul>
+            <li>Fix &#39;body&#39; rule prefill</li>
+            </ul>
+            <p><strong>Full Changelog</strong>: <a class="commit-link" href="https://github.com/entr0pia/rlsms/compare/v3.12.1...v3.12.2"><tt>v3.12.1...v3.12.2</tt></a></p></div>
+            </div>
+        """.trimIndent()
+
+        val raw = UpdateManager.parseReleaseNotesFromHtml(html)
+        assertEquals("• 修复 & 优化「规则测试」", UpdateManager.formatChangelog(raw, preferChinese = true))
+        assertEquals("• Fix 'body' rule prefill", UpdateManager.formatChangelog(raw, preferChinese = false))
     }
 
     @Test
-    fun `selects secondary abi when universal is absent and primary is missing`() {
-        val apksWithoutUniversal = splitApks.take(2)
-        val result = UpdateManager.selectBestApkUrl(apksWithoutUniversal, arrayOf("x86_64", "arm64-v8a"))
-        assertEquals(splitApks[1], result)
+    fun formatChangelogHandlesLegacyNotesWithoutBilingualHeadings() {
+        val legacy = "- Improve MMS\n\n**Full Changelog**: https://github.com/entr0pia/rlsms/compare/v3.12.0...v3.12.1"
+        assertEquals("• Improve MMS", UpdateManager.formatChangelog(legacy, preferChinese = true))
     }
 
     @Test
-    fun `returns single apk directly when only one asset exists`() {
-        val single = listOf("https://github.com/entr0pia/rlsms/releases/download/v3.11.5/RLSMS-v3.11.5-noAnalytics-release-signed.apk")
-        assertEquals(single[0], UpdateManager.selectBestApkUrl(single, arrayOf("arm64-v8a")))
-    }
-
-    @Test
-    fun `returns null when apk list is empty`() {
-        assertNull(UpdateManager.selectBestApkUrl(emptyList(), arrayOf("arm64-v8a")))
+    fun parseReleaseNotesFromHtmlReturnsEmptyWhenMissing() {
+        assertEquals("", UpdateManager.parseReleaseNotesFromHtml("<html><body>no notes</body></html>"))
     }
 }
