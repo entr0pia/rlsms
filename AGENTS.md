@@ -170,6 +170,11 @@ All commands below assume execution from the repository root using the Gradle Wr
 ### 7. UI/UX Design & Visual Specification
 - Before modifying layouts, themes, colors, typography, icons, dialogs, or user-facing copy, read and follow the project's visual and interaction specification in [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md).
 
+### 8. Documentation Directory (`docs/`)
+- **Active specs (`docs/`)**: Keep long-lived specifications (such as `UI_UX_SPEC.md`) and in-progress feature design documents at the root of `docs/`.
+- **Screenshots (`docs/screenshots/`)**: Store reference UI screenshots embedded by documentation under `docs/screenshots/`.
+- **Archived design docs (`docs/archive/`)**: Once a feature is implemented or a design doc is superseded, move it into `docs/archive/` with a `YYYY-MM-DD-` date prefix (e.g., [docs/archive/2026-12-26-BLOCKING_FEATURE_DESIGN.md](docs/archive/2026-12-26-BLOCKING_FEATURE_DESIGN.md)). Update internal relative links (such as `UI_UX_SPEC.md` to `../UI_UX_SPEC.md`) and any external references across the repo when archiving.
+
 ---
 
 ## 6. Important Gotchas for Coding Agents
