@@ -1,0 +1,5 @@
+- Add native SMS blocking engine with allow/block rules, 6 match modes, combined sender & body conditions, and contact whitelisting
+- Isolate blocked messages at message level with one-tap restore and global auto-delete compliance
+- Add dedicated default-silent blocked notification channel with quick Restore and Delete actions
+- Add 3-tab blocking home, dual-pane rule editor, live rule testing sandbox, and NekoSMS .nsbak/JSON import/export
+- Migrate legacy blocked numbers, remove third-party blocker integrations, refine OLED black popup borders, and fix 24-hour timestamp spacing
