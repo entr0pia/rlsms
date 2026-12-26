@@ -119,8 +119,63 @@ jobs:
           fi
           echo "tag=$TAG" >> $GITHUB_OUTPUT
 
-      - name: Create GitHub Release
+      - name: Prepare Release Notes
+        id: release_notes
         if: steps.release_info.outputs.tag != ''
+        run: |
+          set -euo pipefail
+          VERSION_CODE=$(grep -E '^[[:space:]]*versionCode[[:space:]]+[0-9]+' presentation/build.gradle | head -n 1 | grep -oE '[0-9]+' || true)
+          ZH_FILE="fastlane/metadata/android/zh-CN/changelogs/${VERSION_CODE}.txt"
+          EN_FILE="fastlane/metadata/android/en-US/changelogs/${VERSION_CODE}.txt"
+          NOTES_FILE="$RUNNER_TEMP/release_notes.md"
+
+          echo "Detected versionCode: ${VERSION_CODE:-<none>}"
+          : > "$NOTES_FILE"
+          HAS_NOTES="false"
+
+          if [ -n "$VERSION_CODE" ] && [ -s "$ZH_FILE" ]; then
+            {
+              echo "### 更新日志"
+              echo ""
+              cat "$ZH_FILE"
+              echo ""
+            } >> "$NOTES_FILE"
+            HAS_NOTES="true"
+          fi
+
+          if [ -n "$VERSION_CODE" ] && [ -s "$EN_FILE" ]; then
+            {
+              echo "### Changelog"
+              echo ""
+              cat "$EN_FILE"
+              echo ""
+            } >> "$NOTES_FILE"
+            HAS_NOTES="true"
+          fi
+
+          echo "has_notes=$HAS_NOTES" >> "$GITHUB_OUTPUT"
+          echo "body_path=$NOTES_FILE" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_NOTES" = "true" ]; then
+            echo "Prepared release notes:"
+            cat "$NOTES_FILE"
+          else
+            echo "No changelog files found for versionCode ${VERSION_CODE:-<none>}; falling back to auto-generated notes."
+          fi
+
+      - name: Create GitHub Release (with changelogs)
+        if: steps.release_info.outputs.tag != '' && steps.release_notes.outputs.has_notes == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.sign_app.outputs.signedReleaseGlob }}
+          name: Release ${{ steps.release_info.outputs.tag }}
+          tag_name: ${{ steps.release_info.outputs.tag }}
+          body_path: ${{ steps.release_notes.outputs.body_path }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+
+      - name: Create GitHub Release (auto-generated notes)
+        if: steps.release_info.outputs.tag != '' && steps.release_notes.outputs.has_notes != 'true'
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.sign_app.outputs.signedReleaseGlob }}
