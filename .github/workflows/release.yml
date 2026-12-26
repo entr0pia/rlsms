@@ -47,55 +47,66 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
+          set -euo pipefail
           APK_DIR="presentation/build/outputs/apk/noAnalytics/release"
-          UNSIGNED_APK=$(find "$APK_DIR" -name "*unsigned.apk" | head -n 1)
-          if [ -z "$UNSIGNED_APK" ]; then
-            UNSIGNED_APK=$(find "$APK_DIR" -name "*.apk" | head -n 1)
+          KEYSTORE_PATH="$APK_DIR/signingKey.jks"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+
+          # 收集待签名的 APK（支持多 ABI 拆分包与 universal 包）
+          mapfile -t UNSIGNED_APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name "*-unsigned.apk" | sort)
+          if [ "${#UNSIGNED_APKS[@]}" -eq 0 ]; then
+            mapfile -t UNSIGNED_APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" ! -name "*-signed.apk" ! -name "*-aligned.apk" | sort)
           fi
-          
-          echo "Found unsigned APK: $UNSIGNED_APK"
-          ALIGNED_APK="${UNSIGNED_APK%.apk}-aligned.apk"
-          SIGNED_APK="${UNSIGNED_APK%-unsigned.apk}-signed.apk"
-          
+          if [ "${#UNSIGNED_APKS[@]}" -eq 0 ]; then
+            echo "No APK files found in $APK_DIR"
+            exit 1
+          fi
+
           # 1. 解码并还原 Keystore
-          echo "$KEYSTORE_BASE64" | base64 -d > "$APK_DIR/signingKey.jks"
-          
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+
           # 2. 定位最新的 Android build-tools
           BUILD_TOOLS_DIR=$(ls -d /usr/local/lib/android/sdk/build-tools/* | sort -V | tail -n 1)
           echo "Using Android Build Tools from: $BUILD_TOOLS_DIR"
-          
-          # 3. Zipalign 对齐
-          echo "Running zipalign..."
-          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
-          
-          # 4. 自动识别 PrivateKeyEntry 别名
-          DETECTED_ALIAS=$(keytool -list -v -keystore "$APK_DIR/signingKey.jks" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | grep -B 2 "PrivateKeyEntry" | grep "Alias name:" | sed 's/Alias name: //' | head -n 1 || true)
+
+          # 3. 自动识别 PrivateKeyEntry 别名
+          DETECTED_ALIAS=$(keytool -list -v -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | grep -B 2 "PrivateKeyEntry" | grep "Alias name:" | sed 's/Alias name: //' | head -n 1 || true)
           SIGNING_ALIAS="${DETECTED_ALIAS:-$KEY_ALIAS}"
           echo "Signing with Alias: $SIGNING_ALIAS"
-          
-          # 5. 使用 apksigner 签名（显式声明 --ks-type PKCS12）
-          echo "Running apksigner..."
-          "$BUILD_TOOLS_DIR/apksigner" sign \
-            --ks "$APK_DIR/signingKey.jks" \
-            --ks-type PKCS12 \
-            --ks-key-alias "$SIGNING_ALIAS" \
-            --ks-pass "pass:$KEYSTORE_PASSWORD" \
-            --key-pass "pass:$KEY_PASSWORD" \
-            --out "$SIGNED_APK" \
-            "$ALIGNED_APK"
-          
-          # 6. 验证签名有效性
-          echo "Verifying signed APK..."
-          "$BUILD_TOOLS_DIR/apksigner" verify -v "$SIGNED_APK"
-          
-          echo "signedReleaseFile=$SIGNED_APK" >> $GITHUB_OUTPUT
-          rm -f "$APK_DIR/signingKey.jks" "$ALIGNED_APK"
+
+          # 4. 逐个对齐、签名并校验
+          rm -f "$APK_DIR"/*-signed.apk "$APK_DIR"/*-aligned.apk
+          for UNSIGNED_APK in "${UNSIGNED_APKS[@]}"; do
+            echo "Processing APK: $UNSIGNED_APK"
+            ALIGNED_APK="${UNSIGNED_APK%.apk}-aligned.apk"
+            if [[ "$UNSIGNED_APK" == *-unsigned.apk ]]; then
+              SIGNED_APK="${UNSIGNED_APK%-unsigned.apk}-signed.apk"
+            else
+              SIGNED_APK="${UNSIGNED_APK%.apk}-signed.apk"
+            fi
+
+            "$BUILD_TOOLS_DIR/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+            "$BUILD_TOOLS_DIR/apksigner" sign \
+              --ks "$KEYSTORE_PATH" \
+              --ks-type PKCS12 \
+              --ks-key-alias "$SIGNING_ALIAS" \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --key-pass "pass:$KEY_PASSWORD" \
+              --out "$SIGNED_APK" \
+              "$ALIGNED_APK"
+            "$BUILD_TOOLS_DIR/apksigner" verify -v "$SIGNED_APK"
+            rm -f "$ALIGNED_APK"
+          done
+
+          echo "Signed APKs:"
+          ls -lh "$APK_DIR"/*-signed.apk
+          echo "signedReleaseGlob=$APK_DIR/*-signed.apk" >> "$GITHUB_OUTPUT"
 
       - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: rlsms-release-apk
-          path: ${{ steps.sign_app.outputs.signedReleaseFile }}
+          path: ${{ steps.sign_app.outputs.signedReleaseGlob }}
           if-no-files-found: error
 
       - name: Determine Release Tag
@@ -112,7 +123,7 @@ jobs:
         if: steps.release_info.outputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ steps.sign_app.outputs.signedReleaseFile }}
+          files: ${{ steps.sign_app.outputs.signedReleaseGlob }}
           name: Release ${{ steps.release_info.outputs.tag }}
           tag_name: ${{ steps.release_info.outputs.tag }}
           generate_release_notes: true

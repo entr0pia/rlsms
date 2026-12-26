@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import com.moez.QKSMS.BuildConfig
 import com.moez.QKSMS.R
 import com.moez.QKSMS.common.widget.QkDialog
@@ -69,19 +70,21 @@ class UpdateManager @Inject constructor(
         val releaseName = json.optString("name", tagName)
         val body = json.optString("body", "").trim()
         val htmlUrl = json.optString("html_url", "https://github.com/entr0pia/rlsms/releases")
-        var downloadUrl = htmlUrl
-
+        val apkUrls = mutableListOf<String>()
         val assets = json.optJSONArray("assets")
         if (assets != null) {
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
                 val assetName = asset.optString("name", "")
                 if (assetName.endsWith(".apk", ignoreCase = true)) {
-                    downloadUrl = asset.optString("browser_download_url", htmlUrl)
-                    break
+                    val url = asset.optString("browser_download_url", "")
+                    if (url.isNotBlank()) {
+                        apkUrls.add(url)
+                    }
                 }
             }
         }
+        val downloadUrl = selectBestApkUrl(apkUrls, Build.SUPPORTED_ABIS) ?: htmlUrl
 
         val hasUpdate = isNewerVersion(BuildConfig.VERSION_NAME, tagName)
         return UpdateInfo(
@@ -145,12 +148,11 @@ class UpdateManager @Inject constructor(
             if (conn.responseCode in 200..299) {
                 val html = conn.inputStream.bufferedReader().use { it.readText() }
                 val regex = Regex("""href=["'](/[^"']+/releases/download/[^"']+\.apk)["']""", RegexOption.IGNORE_CASE)
-                val match = regex.find(html)
-                if (match != null) {
-                    "https://github.com" + match.groupValues[1]
-                } else {
-                    releasePageUrl
-                }
+                val apkUrls = regex.findAll(html)
+                    .map { "https://github.com" + it.groupValues[1] }
+                    .distinct()
+                    .toList()
+                selectBestApkUrl(apkUrls, Build.SUPPORTED_ABIS) ?: releasePageUrl
             } else {
                 releasePageUrl
             }
@@ -211,5 +213,36 @@ class UpdateManager @Inject constructor(
             if (lat < cur) return false
         }
         return false
+    }
+
+    companion object {
+        internal fun selectBestApkUrl(apkUrls: List<String>, supportedAbis: Array<String>): String? {
+            if (apkUrls.isEmpty()) return null
+            if (apkUrls.size == 1) return apkUrls.first()
+
+            fun findByToken(token: String): String? {
+                val pattern = Regex("(^|[^a-z0-9])${Regex.escape(token.lowercase())}([^a-z0-9]|$)")
+                return apkUrls.firstOrNull { url ->
+                    val fileName = url.substringAfterLast("/").substringBefore("?").lowercase()
+                    pattern.containsMatchIn(fileName)
+                }
+            }
+
+            // 优先匹配设备主 ABI，避免在 x86_64 等转译设备上误选 ARM 单架构包
+            val primaryAbi = supportedAbis.firstOrNull()
+            if (!primaryAbi.isNullOrBlank()) {
+                findByToken(primaryAbi)?.let { return it }
+            }
+
+            findByToken("universal")?.let { return it }
+
+            for (abi in supportedAbis.drop(1)) {
+                if (abi.isNotBlank()) {
+                    findByToken(abi)?.let { return it }
+                }
+            }
+
+            return apkUrls.first()
+        }
     }
 }

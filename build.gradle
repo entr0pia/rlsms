@@ -33,8 +33,6 @@ buildscript {
     ext.rx_preferences_version = '2.0.0-RC3'
     ext.timber_version = '4.5.1'
 
-    ext.abiCodes = ['armeabi-v7a': 1, 'arm64-v8a': 2]
-
     def useChinaMirrors = project.hasProperty('useChinaMirrors') && project.property('useChinaMirrors').toString().toBoolean() ||
             System.getenv('USE_CHINA_MIRRORS') == 'true'
 
