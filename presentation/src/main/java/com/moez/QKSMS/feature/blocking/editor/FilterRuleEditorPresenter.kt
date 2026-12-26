@@ -72,8 +72,6 @@ class FilterRuleEditorPresenter @Inject constructor(
                 .subscribe { (tab, current) ->
                     if (tab != current.activeTab) {
                         newState { copy(activeTab = tab, errorMessage = null) }
-                        val text = if (tab == EditorTab.SENDER) current.senderPattern else current.bodyPattern
-                        view.setPatternText(text)
                     }
                 }
 

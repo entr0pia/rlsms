@@ -67,6 +67,7 @@ class FilterRuleEditorController :
     override val contactPickedIntent: Subject<String> = PublishSubject.create()
 
     private var suppressTextEvent = false
+    private var appliedTab: EditorTab? = null
     private var lastState: FilterRuleEditorState = FilterRuleEditorState()
     private val viewDisposables = CompositeDisposable()
 
@@ -118,14 +119,13 @@ class FilterRuleEditorController :
     }
 
     override fun render(state: FilterRuleEditorState) {
-        val isFirstRender = lastState.themeColor == 0 && lastState.senderPattern.isEmpty() && lastState.bodyPattern.isEmpty()
-        val tabChanged = state.activeTab != lastState.activeTab
+        val ctx = view?.context ?: return
+        val tabChanged = appliedTab != state.activeTab
         lastState = state
 
         updateHeader(state)
         updateMenu(state)
 
-        val ctx = view?.context ?: return
         val secondary = ctx.resolveThemeColor(android.R.attr.textColorSecondary)
         val theme = if (state.themeColor != 0) state.themeColor else secondary
         val isSender = state.activeTab == EditorTab.SENDER
@@ -142,24 +142,38 @@ class FilterRuleEditorController :
         tabBodyDot.isVisible = state.bodyPattern.isNotBlank()
         tabBodyDot.setBackgroundTint(theme)
 
-        if (isSender) {
-            patternInput.setBackgroundResource(R.drawable.rounded_rectangle_24dp)
-            patternInput.setHint(R.string.blocking_rule_sender_hint)
-            patternInput.inputType = InputType.TYPE_CLASS_TEXT
-            patternInput.minLines = 1
-            patternInput.maxLines = 2
-            patternInput.gravity = Gravity.START or Gravity.CENTER_VERTICAL
-        } else {
-            patternInput.setBackgroundResource(R.drawable.rounded_rectangle_22dp)
-            patternInput.setHint(R.string.blocking_rule_body_hint)
-            patternInput.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            patternInput.minLines = 3
-            patternInput.maxLines = 6
-            patternInput.gravity = Gravity.TOP or Gravity.START
-        }
-
         val currentPattern = if (isSender) state.senderPattern else state.bodyPattern
-        if (isFirstRender || tabChanged || patternInput.text.toString() != currentPattern) {
+        if (tabChanged) {
+            appliedTab = state.activeTab
+            val paddingLeft = patternInput.paddingLeft
+            val paddingTop = patternInput.paddingTop
+            val paddingRight = patternInput.paddingRight
+            val paddingBottom = patternInput.paddingBottom
+            suppressTextEvent = true
+            try {
+                if (isSender) {
+                    patternInput.setBackgroundResource(R.drawable.rounded_rectangle_24dp)
+                    patternInput.setHint(R.string.blocking_rule_sender_hint)
+                    patternInput.inputType = InputType.TYPE_CLASS_TEXT
+                    patternInput.minLines = 1
+                    patternInput.maxLines = 2
+                    patternInput.gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                } else {
+                    patternInput.setBackgroundResource(R.drawable.rounded_rectangle_22dp)
+                    patternInput.setHint(R.string.blocking_rule_body_hint)
+                    patternInput.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                    patternInput.minLines = 3
+                    patternInput.maxLines = 6
+                    patternInput.gravity = Gravity.TOP or Gravity.START
+                }
+                patternInput.setBackgroundTint(ctx.resolveThemeColor(R.attr.bubbleColor))
+                patternInput.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom)
+                patternInput.setText(currentPattern)
+                patternInput.setSelection(currentPattern.length)
+            } finally {
+                suppressTextEvent = false
+            }
+        } else if (patternInput.text.toString() != currentPattern) {
             setPatternText(currentPattern)
         }
 
@@ -231,9 +245,12 @@ class FilterRuleEditorController :
 
     override fun setPatternText(text: String) {
         suppressTextEvent = true
-        patternInput?.setText(text)
-        patternInput?.setSelection(text.length)
-        suppressTextEvent = false
+        try {
+            patternInput?.setText(text)
+            patternInput?.setSelection(text.length)
+        } finally {
+            suppressTextEvent = false
+        }
     }
 
     override fun showSavedAndClose() {
@@ -247,6 +264,7 @@ class FilterRuleEditorController :
     }
 
     override fun onDestroyView(view: View) {
+        appliedTab = null
         viewDisposables.clear()
         super.onDestroyView(view)
     }

@@ -18,7 +18,7 @@
 
     <item
         android:id="@+id/sandbox"
-        android:icon="@drawable/ic_science_black_24dp"
+        android:icon="@drawable/ic_bug_report_black_24dp"
         android:title="@string/blocking_sandbox_title"
         app:showAsAction="always" />
 
