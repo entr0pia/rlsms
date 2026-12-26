@@ -1,0 +1,3 @@
+- Enable ABI-split APK builds (arm64-v8a, armeabi-v7a, and universal) with a unified versionCode
+- Match the device primary ABI in the in-app updater (falling back to universal before secondary ABIs)
+- Update CI release workflow to align, sign, verify, and publish all ABI-split APKs
