@@ -23,6 +23,7 @@ import com.moez.QKSMS.injection.scope.ActivityScope
 import com.moez.QKSMS.receiver.BlockThreadReceiver
 import com.moez.QKSMS.receiver.BootReceiver
 import com.moez.QKSMS.receiver.DefaultSmsChangedReceiver
+import com.moez.QKSMS.receiver.DeleteBlockedSmsReceiver
 import com.moez.QKSMS.receiver.DeleteMessagesReceiver
 import com.moez.QKSMS.receiver.MarkArchivedReceiver
 import com.moez.QKSMS.receiver.MarkReadReceiver
@@ -33,6 +34,7 @@ import com.moez.QKSMS.receiver.MmsSentReceiver
 import com.moez.QKSMS.receiver.MmsUpdatedReceiver
 import com.moez.QKSMS.receiver.NightModeReceiver
 import com.moez.QKSMS.receiver.RemoteMessagingReceiver
+import com.moez.QKSMS.receiver.RestoreBlockedSmsReceiver
 import com.moez.QKSMS.receiver.SendScheduledMessageReceiver
 import com.moez.QKSMS.receiver.SmsDeliveredReceiver
 import com.moez.QKSMS.receiver.SmsProviderChangedReceiver
@@ -47,6 +49,14 @@ abstract class BroadcastReceiverBuilderModule {
     @ActivityScope
     @ContributesAndroidInjector()
     abstract fun bindBlockThreadReceiver(): BlockThreadReceiver
+
+    @ActivityScope
+    @ContributesAndroidInjector()
+    abstract fun bindRestoreBlockedSmsReceiver(): RestoreBlockedSmsReceiver
+
+    @ActivityScope
+    @ContributesAndroidInjector()
+    abstract fun bindDeleteBlockedSmsReceiver(): DeleteBlockedSmsReceiver
 
     @ActivityScope
     @ContributesAndroidInjector()

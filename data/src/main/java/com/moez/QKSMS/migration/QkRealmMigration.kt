@@ -21,6 +21,8 @@ package com.moez.QKSMS.migration
 import android.annotation.SuppressLint
 import com.moez.QKSMS.extensions.map
 import com.moez.QKSMS.mapper.CursorToContactImpl
+import com.moez.QKSMS.model.FilterAction
+import com.moez.QKSMS.model.FilterMode
 import com.moez.QKSMS.util.Preferences
 import io.realm.DynamicRealm
 import io.realm.DynamicRealmObject
@@ -28,6 +30,7 @@ import io.realm.FieldAttribute
 import io.realm.RealmList
 import io.realm.RealmMigration
 import io.realm.Sort
+import java.util.Locale
 import javax.inject.Inject
 
 class QkRealmMigration @Inject constructor(
@@ -36,7 +39,7 @@ class QkRealmMigration @Inject constructor(
 ) : RealmMigration {
 
     companion object {
-        const val SchemaVersion: Long = 11
+        const val SchemaVersion: Long = 12
     }
 
     @SuppressLint("ApplySharedPref")
@@ -230,6 +233,68 @@ class QkRealmMigration @Inject constructor(
                         val messageId = part.linkingObjects("Message", "parts").firstOrNull()?.getLong("contentId") ?: 0
                         part.setLong("messageId", messageId)
                     }
+
+            version++
+        }
+
+        if (version == 11L) {
+            if (!realm.schema.contains("FilterRule")) {
+                realm.schema.create("FilterRule")
+                        .addField("id", Long::class.java, FieldAttribute.PRIMARY_KEY, FieldAttribute.REQUIRED)
+                        .addField("action", Int::class.java, FieldAttribute.INDEXED, FieldAttribute.REQUIRED)
+                        .addField("enabled", Boolean::class.java, FieldAttribute.REQUIRED)
+                        .addField("senderMode", Integer::class.java)
+                        .addField("senderPattern", String::class.java)
+                        .addField("senderCaseSensitive", Boolean::class.java, FieldAttribute.REQUIRED)
+                        .addField("bodyMode", Integer::class.java)
+                        .addField("bodyPattern", String::class.java)
+                        .addField("bodyCaseSensitive", Boolean::class.java, FieldAttribute.REQUIRED)
+                        .addField("createdAt", Long::class.java, FieldAttribute.REQUIRED)
+            }
+
+            if (!realm.schema.contains("BlockedMessage")) {
+                realm.schema.create("BlockedMessage")
+                        .addField("id", Long::class.java, FieldAttribute.PRIMARY_KEY, FieldAttribute.REQUIRED)
+                        .addField("subId", Int::class.java, FieldAttribute.REQUIRED)
+                        .addField("address", String::class.java, FieldAttribute.INDEXED, FieldAttribute.REQUIRED)
+                        .addField("body", String::class.java, FieldAttribute.REQUIRED)
+                        .addField("date", Long::class.java, FieldAttribute.INDEXED, FieldAttribute.REQUIRED)
+                        .addField("seen", Boolean::class.java, FieldAttribute.REQUIRED)
+                        .addField("matchedRuleId", java.lang.Long::class.java)
+                        .addField("matchedRuleSummary", String::class.java)
+            }
+
+            // 将旧 BlockedNumber 逐条迁移为 FilterRule（发送者等于、黑名单、不区分大小写）
+            if (realm.schema.contains("BlockedNumber")) {
+                val baseTime = System.currentTimeMillis()
+                var nextRuleId = (realm.where("FilterRule").max("id")?.toLong() ?: 0L) + 1L
+                val seenAddresses = HashSet<String>()
+
+                realm.where("BlockedNumber").findAll().forEachIndexed { index, blocked ->
+                    val address = blocked.getString("address")?.trim() ?: return@forEachIndexed
+                    if (address.isEmpty()) return@forEachIndexed
+                    val normalizedKey = address.lowercase(Locale.ROOT)
+                    if (!seenAddresses.add(normalizedKey)) return@forEachIndexed
+
+                    realm.createObject("FilterRule", nextRuleId++).apply {
+                        setInt("action", FilterAction.BLOCK.value)
+                        setBoolean("enabled", true)
+                        setInt("senderMode", FilterMode.EQUALS.value)
+                        setString("senderPattern", address)
+                        setBoolean("senderCaseSensitive", false)
+                        setNull("bodyMode")
+                        setNull("bodyPattern")
+                        setBoolean("bodyCaseSensitive", false)
+                        setLong("createdAt", baseTime - index)
+                    }
+                }
+            }
+
+            // 清理已废弃的外部拦截器配置；保留 Conversation.blocked 只读兼容
+            prefs.blockingManager.delete()
+            if (prefs.sia.isSet) {
+                prefs.sia.delete()
+            }
 
             version++
         }

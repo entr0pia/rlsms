@@ -69,12 +69,14 @@ class NotificationManagerImpl @Inject constructor(
     private val prefs: Preferences,
     private val messageRepo: MessageRepository,
     private val permissions: PermissionManager,
-    private val phoneNumberUtils: PhoneNumberUtils
+    private val phoneNumberUtils: PhoneNumberUtils,
+    private val blockedNotificationHelper: BlockedNotificationHelper
 ) : com.moez.QKSMS.manager.NotificationManager {
 
     companion object {
         const val DEFAULT_CHANNEL_ID = "notifications_default"
         const val BACKUP_RESTORE_CHANNEL_ID = "notifications_backup_restore"
+        const val BLOCKED_CHANNEL_ID = BlockedNotificationHelper.BLOCKED_CHANNEL_ID
 
         val VIBRATE_PATTERN = longArrayOf(0, 200, 0, 200)
     }
@@ -82,8 +84,9 @@ class NotificationManagerImpl @Inject constructor(
     private val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     init {
-        // Make sure the default channel has been initialized
+        // Make sure the default and blocked notification channels have been initialized
         createNotificationChannel()
+        blockedNotificationHelper.createChannel()
     }
 
     /**
@@ -478,6 +481,14 @@ class NotificationManagerImpl @Inject constructor(
                 .setPriority(NotificationCompat.PRIORITY_MIN)
                 .setProgress(0, 0, true)
                 .setOngoing(true)
+    }
+
+    override fun notifyBlocked(blockedMessageId: Long) {
+        blockedNotificationHelper.notifyBlocked(blockedMessageId)
+    }
+
+    override fun cancelBlockedNotification(blockedMessageId: Long) {
+        blockedNotificationHelper.cancelBlockedNotification(blockedMessageId)
     }
 
 }

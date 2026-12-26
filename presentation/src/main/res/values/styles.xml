@@ -127,4 +127,10 @@
         <item name="android:layout_marginEnd">32dp</item>
     </style>
 
+    <style name="BlockingTabText" parent="TextAppearance.Design.Tab">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
 </resources>

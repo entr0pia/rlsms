@@ -31,6 +31,7 @@ import android.provider.Telephony
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import com.moez.QKSMS.BuildConfig
+import com.moez.QKSMS.common.util.BlockedNotificationHelper
 import com.moez.QKSMS.feature.backup.BackupActivity
 import com.moez.QKSMS.feature.blocking.BlockingActivity
 import com.moez.QKSMS.feature.compose.ComposeActivity
@@ -54,6 +55,7 @@ class Navigator @Inject constructor(
     private val analyticsManager: AnalyticsManager,
     private val billingManager: BillingManager,
     private val notificationManager: NotificationManager,
+    private val blockedNotificationHelper: BlockedNotificationHelper,
     private val permissions: PermissionManager
 ) {
 
@@ -165,9 +167,22 @@ class Navigator @Inject constructor(
         startActivityExternal(intent)
     }
 
-    fun showBlockedConversations() {
+    fun showBlockedConversations(blockedMessageId: Long = -1L) {
         val intent = Intent(context, BlockingActivity::class.java)
+        if (blockedMessageId > 0L) {
+            intent.putExtra("blockedMessageId", blockedMessageId)
+        }
         startActivity(intent)
+    }
+
+    fun showBlockedNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            blockedNotificationHelper.createChannel()
+            val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, BlockedNotificationHelper.BLOCKED_CHANNEL_ID)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            startActivity(intent)
+        }
     }
 
     fun makePhoneCall(address: String) {
@@ -183,24 +198,6 @@ class Navigator @Inject constructor(
 
     fun showRating() {
         // Rating prompt removed
-    }
-
-    /**
-     * Launch the Play Store and display the Call Blocker listing
-     */
-    fun installCallBlocker() {
-        val url = "https://play.google.com/store/apps/details?id=com.cuiet.blockCalls"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        startActivityExternal(intent)
-    }
-
-    /**
-     * Launch the Play Store and display the Should I Answer? listing
-     */
-    fun installSia() {
-        val url = "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer"
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        startActivityExternal(intent)
     }
 
     fun showSupport() {

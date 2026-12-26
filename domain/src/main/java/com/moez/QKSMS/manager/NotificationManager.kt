@@ -26,6 +26,10 @@ interface NotificationManager {
 
     fun notifyFailed(threadId: Long)
 
+    fun notifyBlocked(blockedMessageId: Long)
+
+    fun cancelBlockedNotification(blockedMessageId: Long)
+
     fun createNotificationChannel(threadId: Long = 0L)
 
     fun buildNotificationChannelId(threadId: Long): String

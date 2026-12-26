@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/restore"
+        android:icon="@drawable/ic_restore_white_24dp"
+        android:title="@string/blocking_action_restore"
+        android:visible="false"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/delete"
+        android:icon="@drawable/ic_delete_white_24dp"
+        android:title="@string/button_delete"
+        android:visible="false"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/sandbox"
+        android:icon="@drawable/ic_science_black_24dp"
+        android:title="@string/blocking_sandbox_title"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/settings"
+        android:title="@string/blocking_settings_title"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/importRules"
+        android:title="@string/blocking_import_rules"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/exportRules"
+        android:title="@string/blocking_export_rules"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/clearAll"
+        android:title="@string/blocking_clear_all"
+        android:visible="false"
+        app:showAsAction="never" />
+
+</menu>

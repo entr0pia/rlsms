@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/windowBackground"
+    android:orientation="vertical">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="8dp"
+        android:background="@drawable/ab_shadow" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/parent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="8dp"
+            android:paddingBottom="16dp">
+
+            <com.moez.QKSMS.common.widget.QkTextView
+                style="@style/PreferenceCategory"
+                android:text="@string/blocking_category_general" />
+
+            <com.moez.QKSMS.common.widget.PreferenceView
+                android:id="@+id/blockingEnabled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_block_white_24dp"
+                app:title="@string/blocking_enabled_title"
+                app:widget="@layout/settings_switch_widget" />
+
+            <com.moez.QKSMS.common.widget.PreferenceView
+                android:id="@+id/whitelistContacts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_people_black_24dp"
+                app:summary="@string/blocking_whitelist_contacts_summary"
+                app:title="@string/blocking_whitelist_contacts_title"
+                app:widget="@layout/settings_switch_widget" />
+
+            <com.moez.QKSMS.common.widget.PreferenceView
+                android:id="@+id/drop"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_delete_white_24dp"
+                app:summary="@string/blocking_drop_summary"
+                app:title="@string/blocking_drop_title"
+                app:widget="@layout/settings_switch_widget" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="?android:attr/divider" />
+
+            <com.moez.QKSMS.common.widget.QkTextView
+                style="@style/PreferenceCategory"
+                android:text="@string/blocking_category_notifications" />
+
+            <com.moez.QKSMS.common.widget.PreferenceView
+                android:id="@+id/blockedNotifications"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_notifications_black_24dp"
+                app:title="@string/blocking_notifications_title"
+                app:widget="@layout/settings_switch_widget" />
+
+            <com.moez.QKSMS.common.widget.PreferenceView
+                android:id="@+id/notificationChannel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_notifications_off_black_24dp"
+                app:summary="@string/blocking_notification_channel_summary"
+                app:title="@string/blocking_notification_channel_title" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
+                android:background="?android:attr/divider" />
+
+            <com.moez.QKSMS.common.widget.QkTextView
+                style="@style/PreferenceCategory"
+                android:text="@string/blocking_category_backup" />
+
+            <com.moez.QKSMS.common.widget.PreferenceView
+                android:id="@+id/importRules"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_file_download_black_24dp"
+                app:summary="@string/blocking_import_rules_summary"
+                app:title="@string/blocking_import_rules" />
+
+            <com.moez.QKSMS.common.widget.PreferenceView
+                android:id="@+id/exportRules"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:icon="@drawable/ic_file_upload_black_24dp"
+                app:title="@string/blocking_export_rules" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</LinearLayout>

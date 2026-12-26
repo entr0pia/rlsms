@@ -50,9 +50,8 @@ class QkMigration @Inject constructor(
         // Migrate changelog version
         prefs.changelogVersion.set(prefs.version.get())
 
-        // Migrate from old SIA preference to blocking manager preference
-        if (prefs.sia.get()) {
-            prefs.blockingManager.set(Preferences.BLOCKING_MANAGER_SIA)
+        // 清理已废弃的 SIA 配置，不再切换到外部拦截器
+        if (prefs.sia.isSet) {
             prefs.sia.delete()
         }
 

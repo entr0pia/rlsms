@@ -1,65 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Copyright (C) 2019 Moez Bhatti <moez.bhatti@gmail.com>
-  ~
-  ~ This file is part of QKSMS.
-  ~
-  ~ QKSMS is free software: you can redistribute it and/or modify
-  ~ it under the terms of the GNU General Public License as published by
-  ~ the Free Software Foundation, either version 3 of the License, or
-  ~ (at your option) any later version.
-  ~
-  ~ QKSMS is distributed in the hope that it will be useful,
-  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~ GNU General Public License for more details.
-  ~
-  ~ You should have received a copy of the GNU General Public License
-  ~ along with QKSMS.  If not, see <http://www.gnu.org/licenses/>.
-  -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/windowBackground"
-    android:clipToPadding="false">
+    android:background="?android:attr/windowBackground">
 
     <LinearLayout
-        android:id="@+id/parent"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <com.moez.QKSMS.common.widget.PreferenceView
-            android:id="@+id/blockingManager"
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabLayout"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="@string/blocking_manager_title"
-            tools:summary="@string/blocking_manager_qksms_title" />
+            android:layout_height="44dp"
+            android:background="?attr/colorPrimary"
+            app:tabGravity="fill"
+            app:tabIndicatorFullWidth="false"
+            app:tabIndicatorHeight="2dp"
+            app:tabMode="fixed"
+            app:tabRippleColor="?attr/colorControlHighlight"
+            app:tabTextAppearance="@style/BlockingTabText" />
 
-        <com.moez.QKSMS.common.widget.PreferenceView
-            android:id="@+id/blockedNumbers"
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="@string/blocked_numbers_title" />
+            android:layout_height="1dp"
+            android:background="?android:attr/divider" />
 
-        <com.moez.QKSMS.common.widget.PreferenceView
-            android:id="@+id/drop"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:summary="@string/blocking_drop_summary"
-            app:title="@string/blocking_drop_title"
-            app:widget="@layout/settings_switch_widget" />
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
-        <com.moez.QKSMS.common.widget.PreferenceView
-            android:id="@+id/blockedMessages"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:title="@string/blocked_messages_title" />
+            <androidx.viewpager.widget.ViewPager
+                android:id="@+id/viewPager"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="8dp"
+                android:background="@drawable/ab_shadow" />
+
+        </FrameLayout>
 
     </LinearLayout>
 
-</ScrollView>
+    <ImageView
+        android:id="@+id/fab"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="16dp"
+        android:background="@drawable/circle_ripple"
+        android:contentDescription="@string/blocking_add_rule_cd"
+        android:elevation="8dp"
+        android:padding="16dp"
+        android:src="@drawable/ic_add_black_24dp"
+        android:visibility="gone"
+        tools:backgroundTint="@color/tools_theme"
+        tools:visibility="visible" />
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

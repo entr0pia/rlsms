@@ -19,10 +19,11 @@
 package com.moez.QKSMS.interactor
 
 import android.telephony.SmsMessage
-import com.moez.QKSMS.blocking.BlockingClient
 import com.moez.QKSMS.extensions.mapNotNull
 import com.moez.QKSMS.manager.NotificationManager
 import com.moez.QKSMS.manager.ShortcutManager
+import com.moez.QKSMS.model.FilterResult
+import com.moez.QKSMS.repository.BlockedMessageRepository
 import com.moez.QKSMS.repository.ConversationRepository
 import com.moez.QKSMS.repository.MessageRepository
 import com.moez.QKSMS.util.Preferences
@@ -32,7 +33,8 @@ import javax.inject.Inject
 
 class ReceiveSms @Inject constructor(
     private val conversationRepo: ConversationRepository,
-    private val blockingClient: BlockingClient,
+    private val evaluateSmsFilter: EvaluateSmsFilter,
+    private val blockedMessageRepo: BlockedMessageRepository,
     private val prefs: Preferences,
     private val messageRepo: MessageRepository,
     private val notificationManager: NotificationManager,
@@ -46,36 +48,36 @@ class ReceiveSms @Inject constructor(
         return Flowable.just(params)
                 .filter { it.messages.isNotEmpty() }
                 .mapNotNull {
-                    // Don't continue if the sender is blocked
                     val messages = it.messages
-                    val address = messages[0].displayOriginatingAddress
-                    val action = blockingClient.shouldBlock(address).blockingGet()
-                    val shouldDrop = prefs.drop.get()
-                    Timber.v("block=$action, drop=$shouldDrop")
-
-                    // If we should drop the message, don't even save it
-                    if (action is BlockingClient.Action.Block && shouldDrop) {
-                        return@mapNotNull null
-                    }
-
+                    val address = messages[0].displayOriginatingAddress ?: ""
                     val time = messages[0].timestampMillis
                     val body: String = messages
                             .mapNotNull { message -> message.displayMessageBody }
-                            .reduce { body, new -> body + new }
+                            .joinToString("")
 
-                    // Add the message to the db
-                    val message = messageRepo.insertReceivedSms(it.subId, address, body, time)
+                    val result = evaluateSmsFilter.evaluate(address, body)
+                    val shouldDrop = prefs.drop.get()
+                    Timber.v("filterResult=$result, drop=$shouldDrop")
 
-                    when (action) {
-                        is BlockingClient.Action.Block -> {
-                            messageRepo.markRead(message.threadId)
-                            conversationRepo.markBlocked(listOf(message.threadId), prefs.blockingManager.get(), action.reason)
+                    if (result is FilterResult.Block) {
+                        if (!shouldDrop) {
+                            val blocked = blockedMessageRepo.insertBlockedMessage(
+                                subId = it.subId,
+                                address = address,
+                                body = body,
+                                date = time,
+                                matchedRuleId = result.matchedRule.id,
+                                matchedRuleSummary = result.ruleSummary
+                            )
+                            if (prefs.blockedNotifications.get()) {
+                                notificationManager.notifyBlocked(blocked.id)
+                            }
                         }
-                        is BlockingClient.Action.Unblock -> conversationRepo.markUnblocked(message.threadId)
-                        else -> Unit
+                        return@mapNotNull null
                     }
 
-                    message
+                    // Add allowed message to the system inbox and local db
+                    messageRepo.insertReceivedSms(it.subId, address, body, time)
                 }
                 .doOnNext { message ->
                     conversationRepo.updateConversations(message.threadId) // Update the conversation

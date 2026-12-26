@@ -27,6 +27,8 @@ import androidx.lifecycle.ViewModelProvider
 import com.f2prateek.rx.preferences2.RxSharedPreferences
 import com.moez.QKSMS.blocking.BlockingClient
 import com.moez.QKSMS.blocking.BlockingManager
+import com.moez.QKSMS.blocking.FilterRuleBackupSerializer
+import com.moez.QKSMS.blocking.FilterRuleSerializer
 import com.moez.QKSMS.common.ViewModelFactory
 import com.moez.QKSMS.common.util.BillingManagerImpl
 import com.moez.QKSMS.common.util.NotificationManagerImpl
@@ -72,12 +74,16 @@ import com.moez.QKSMS.mapper.CursorToRecipientImpl
 import com.moez.QKSMS.mapper.RatingManagerImpl
 import com.moez.QKSMS.repository.BackupRepository
 import com.moez.QKSMS.repository.BackupRepositoryImpl
+import com.moez.QKSMS.repository.BlockedMessageRepository
+import com.moez.QKSMS.repository.BlockedMessageRepositoryImpl
 import com.moez.QKSMS.repository.BlockingRepository
 import com.moez.QKSMS.repository.BlockingRepositoryImpl
 import com.moez.QKSMS.repository.ContactRepository
 import com.moez.QKSMS.repository.ContactRepositoryImpl
 import com.moez.QKSMS.repository.ConversationRepository
 import com.moez.QKSMS.repository.ConversationRepositoryImpl
+import com.moez.QKSMS.repository.FilterRuleRepository
+import com.moez.QKSMS.repository.FilterRuleRepositoryImpl
 import com.moez.QKSMS.repository.MessageRepository
 import com.moez.QKSMS.repository.MessageRepositoryImpl
 import com.moez.QKSMS.repository.ScheduledMessageRepository
@@ -148,6 +154,9 @@ class AppModule(private var application: Application) {
     fun blockingClient(manager: BlockingManager): BlockingClient = manager
 
     @Provides
+    fun filterRuleSerializer(serializer: FilterRuleBackupSerializer): FilterRuleSerializer = serializer
+
+    @Provides
     fun changelogManager(manager: ChangelogManagerImpl): ChangelogManager = manager
 
     @Provides
@@ -200,7 +209,13 @@ class AppModule(private var application: Application) {
     fun provideBackupRepository(repository: BackupRepositoryImpl): BackupRepository = repository
 
     @Provides
+    fun provideBlockedMessageRepository(repository: BlockedMessageRepositoryImpl): BlockedMessageRepository = repository
+
+    @Provides
     fun provideBlockingRepository(repository: BlockingRepositoryImpl): BlockingRepository = repository
+
+    @Provides
+    fun provideFilterRuleRepository(repository: FilterRuleRepositoryImpl): FilterRuleRepository = repository
 
     @Provides
     fun provideContactRepository(repository: ContactRepositoryImpl): ContactRepository = repository

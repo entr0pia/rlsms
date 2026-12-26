@@ -29,6 +29,7 @@ import com.moez.QKSMS.interactor.DeleteOldMessages
 import com.moez.QKSMS.interactor.SyncMessages
 import com.moez.QKSMS.manager.AnalyticsManager
 import com.moez.QKSMS.manager.BillingManager
+import com.moez.QKSMS.repository.BlockedMessageRepository
 import com.moez.QKSMS.repository.MessageRepository
 import com.moez.QKSMS.repository.SyncRepository
 import com.moez.QKSMS.service.AutoDeleteService
@@ -53,6 +54,7 @@ class SettingsPresenter @Inject constructor(
     private val billingManager: BillingManager,
     private val dateFormatter: DateFormatter,
     private val deleteOldMessages: DeleteOldMessages,
+    private val blockedMessageRepo: BlockedMessageRepository,
     private val messageRepo: MessageRepository,
     private val navigator: Navigator,
     private val nightModeManager: NightModeManager,
@@ -266,12 +268,14 @@ class SettingsPresenter @Inject constructor(
                         return@filter true
                     }
 
-                    val counts = messageRepo.getOldMessageCounts(maxAge)
-                    if (counts.values.sum() == 0) {
+                    val counts = messageRepo.getOldMessageCounts(maxAge).values.sum()
+                    val blockedCount = blockedMessageRepo.getOldBlockedMessageCount(maxAge)
+                    val totalCount = counts + blockedCount
+                    if (totalCount == 0) {
                         return@filter true
                     }
 
-                    runBlocking { view.showAutoDeleteWarningDialog(counts.values.sum()) }
+                    runBlocking { view.showAutoDeleteWarningDialog(totalCount) }
                 }
                 .doOnNext(prefs.autoDelete::set)
                 .doOnNext { maxAge ->

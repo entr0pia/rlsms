@@ -20,6 +20,8 @@
 <resources>
 
     <attr name="bubbleColor" format="reference" />
+    <attr name="blockingPopupTheme" format="reference" />
+    <attr name="blockingDialogBackground" format="reference|color" />
     <attr name="switchThumbEnabled" format="color" />
     <attr name="switchThumbDisabled" format="color" />
     <attr name="switchTrackEnabled" format="color" />
@@ -46,6 +48,8 @@
         <item name="android:windowBackground">@color/backgroundLight</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="actionBarPopupTheme">@style/PopupTheme</item>
+        <item name="blockingPopupTheme">@style/BlockingPopupTheme</item>
+        <item name="blockingDialogBackground">@color/backgroundLight</item>
         <item name="bubbleColor">@color/bubbleLight</item>
         <item name="colorPrimary">@color/backgroundLight</item>
         <item name="colorPrimaryDark">@color/backgroundLight</item>
@@ -63,6 +67,8 @@
         <item name="android:textColorTertiary">@color/text_tertiary</item>
         <item name="android:windowBackground">@color/backgroundLight</item>
         <item name="actionBarPopupTheme">@style/PopupTheme</item>
+        <item name="blockingPopupTheme">@style/BlockingPopupTheme</item>
+        <item name="blockingDialogBackground">@color/backgroundLight</item>
         <item name="bubbleColor">@color/bubbleLight</item>
         <item name="colorPrimary">@color/backgroundLight</item>
         <item name="colorPrimaryDark">@color/backgroundLight</item>
@@ -75,9 +81,20 @@
         <item name="android:textColor">@color/textPrimary</item>
     </style>
 
+    <style name="CompactListPopupWindow" parent="Widget.AppCompat.ListPopupWindow">
+        <item name="android:dropDownWidth">120dp</item>
+    </style>
+
+    <style name="BlockingPopupTheme" parent="PopupTheme">
+        <item name="colorBackgroundFloating">@color/backgroundLight</item>
+        <item name="listPopupWindowStyle">@style/CompactListPopupWindow</item>
+        <item name="android:listPopupWindowStyle">@style/CompactListPopupWindow</item>
+    </style>
+
     <!-- Black mode. No changes needed when not in night theme -->
     <style name="AppTheme.Black" />
     <style name="AppThemeDialog.Black" />
     <style name="PopupTheme.Black" />
+    <style name="BlockingPopupTheme.Black" parent="BlockingPopupTheme" />
 
 </resources>

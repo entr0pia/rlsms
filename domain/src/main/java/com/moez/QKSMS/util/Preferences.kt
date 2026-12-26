@@ -86,7 +86,7 @@ class Preferences @Inject constructor(
     val version = rxPrefs.getInteger("version", context.versionCode)
     val changelogVersion = rxPrefs.getInteger("changelogVersion", context.versionCode)
     val hasAskedForNotificationPermission = rxPrefs.getBoolean("hasAskedForNotificationPermission", false)
-    val backupDirectory = rxPrefs.getObject("backupDirectory", Uri.EMPTY, UriPreferenceConverter())
+    val backupDirectory by lazy { rxPrefs.getObject("backupDirectory", Uri.EMPTY, UriPreferenceConverter()) }
     @Deprecated("This should only be accessed when migrating to @blockingManager")
     val sia = rxPrefs.getBoolean("sia", false)
 
@@ -102,7 +102,11 @@ class Preferences @Inject constructor(
     val autoColor = rxPrefs.getBoolean("autoColor", true)
     val systemFont = rxPrefs.getBoolean("systemFont", false)
     val textSize = rxPrefs.getInteger("textSize", TEXT_SIZE_NORMAL)
+    @Deprecated("Replaced by native filter engine preferences")
     val blockingManager = rxPrefs.getInteger("blockingManager", BLOCKING_MANAGER_QKSMS)
+    val blockingEnabled = rxPrefs.getBoolean("blockingEnabled", true)
+    val whitelistContacts = rxPrefs.getBoolean("whitelistContacts", false)
+    val blockedNotifications = rxPrefs.getBoolean("blockedNotifications", true)
     val drop = rxPrefs.getBoolean("drop", false)
     val notifAction1 = rxPrefs.getInteger("notifAction1", NOTIFICATION_ACTION_READ)
     val notifAction2 = rxPrefs.getInteger("notifAction2", NOTIFICATION_ACTION_REPLY)

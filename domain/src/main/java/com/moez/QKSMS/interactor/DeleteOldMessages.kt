@@ -18,6 +18,8 @@
  */
 package com.moez.QKSMS.interactor
 
+import com.moez.QKSMS.manager.NotificationManager
+import com.moez.QKSMS.repository.BlockedMessageRepository
 import com.moez.QKSMS.repository.ConversationRepository
 import com.moez.QKSMS.repository.MessageRepository
 import com.moez.QKSMS.util.Preferences
@@ -28,6 +30,8 @@ import javax.inject.Inject
 class DeleteOldMessages @Inject constructor(
     private val conversationRepo: ConversationRepository,
     private val messageRepo: MessageRepository,
+    private val blockedMessageRepo: BlockedMessageRepository,
+    private val notificationManager: NotificationManager,
     private val prefs: Preferences
 ) : Interactor<Int?>() {
 
@@ -39,6 +43,12 @@ class DeleteOldMessages @Inject constructor(
         Timber.d("Deleting ${counts.values.sum()} old messages from ${threadIds.size} conversations")
         messageRepo.deleteOldMessages(maxAge)
         conversationRepo.updateConversations(*threadIds)
+
+        val deletedBlockedIds = blockedMessageRepo.deleteOldBlockedMessages(maxAge)
+        if (deletedBlockedIds.isNotEmpty()) {
+            Timber.d("Deleting ${deletedBlockedIds.size} old blocked messages")
+            deletedBlockedIds.forEach(notificationManager::cancelBlockedNotification)
+        }
     }
 
 }

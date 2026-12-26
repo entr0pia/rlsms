@@ -63,11 +63,4 @@
         <attr name="widget" />
     </declare-styleable>
 
-    <declare-styleable name="BlockingManagerPreferenceView">
-        <attr name="icon" />
-        <attr name="title" />
-        <attr name="summary" />
-        <attr name="widget" />
-    </declare-styleable>
-
 </resources>

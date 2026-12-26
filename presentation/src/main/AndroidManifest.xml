@@ -111,7 +111,9 @@
             android:theme="@style/AppTheme.Black" />
         <activity android:name=".feature.conversationinfo.ConversationInfoActivity" />
         <activity android:name=".feature.notificationprefs.NotificationPrefsActivity" />
-        <activity android:name=".feature.blocking.BlockingActivity" />
+        <activity
+            android:name=".feature.blocking.BlockingActivity"
+            android:launchMode="singleTop" />
         <activity
             android:name=".feature.qkreply.QkReplyActivity"
             android:excludeFromRecents="true"
@@ -167,6 +169,8 @@
             android:taskAffinity="com.klinker.android.messaging.MMS_RECEIVED" />
         <receiver android:name=".receiver.MarkArchivedReceiver" />
         <receiver android:name=".receiver.BlockThreadReceiver" />
+        <receiver android:name=".receiver.RestoreBlockedSmsReceiver" />
+        <receiver android:name=".receiver.DeleteBlockedSmsReceiver" />
         <receiver android:name=".receiver.MarkSeenReceiver" />
         <receiver android:name=".receiver.MarkReadReceiver" />
         <receiver android:name=".receiver.RemoteMessagingReceiver" />
@@ -243,12 +247,5 @@
         </provider>
 
     </application>
-
-    <queries>
-        <package android:name="com.cuiet.blockCalls" />
-        <package android:name="org.mistergroup.muzutozvednout" />
-        <package android:name="org.mistergroup.shouldianswer" />
-        <package android:name="org.mistergroup.shouldianswerpersonal" />
-    </queries>
 
 </manifest>

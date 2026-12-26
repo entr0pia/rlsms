@@ -34,6 +34,8 @@
         <item name="android:windowBackground">@color/backgroundDark</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="actionBarPopupTheme">@style/PopupTheme</item>
+        <item name="blockingPopupTheme">@style/BlockingPopupTheme</item>
+        <item name="blockingDialogBackground">@color/backgroundDark</item>
         <item name="bubbleColor">@color/bubbleDark</item>
         <item name="colorPrimary">@color/backgroundDark</item>
         <item name="colorPrimaryDark">@color/backgroundDark</item>
@@ -51,6 +53,8 @@
         <item name="android:textColorTertiary">@color/text_tertiary</item>
         <item name="android:windowBackground">@color/backgroundDark</item>
         <item name="actionBarPopupTheme">@style/PopupTheme</item>
+        <item name="blockingPopupTheme">@style/BlockingPopupTheme</item>
+        <item name="blockingDialogBackground">@color/backgroundDark</item>
         <item name="bubbleColor">@color/bubbleDark</item>
         <item name="colorPrimary">@color/backgroundDark</item>
         <item name="colorPrimaryDark">@color/backgroundDark</item>
@@ -63,11 +67,38 @@
         <item name="android:textColor">@color/textPrimaryDark</item>
     </style>
 
+    <style name="CompactListPopupWindow" parent="Widget.AppCompat.ListPopupWindow">
+        <item name="android:dropDownWidth">120dp</item>
+    </style>
+
+    <style name="CompactListPopupWindow.Black" parent="CompactListPopupWindow">
+        <item name="android:popupBackground">@drawable/blocking_popup_bg_black</item>
+    </style>
+
+    <style name="CompactPopupMenu.Black" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/blocking_popup_bg_black</item>
+        <item name="android:dropDownWidth">120dp</item>
+    </style>
+
+    <style name="CompactFrameworkPopupMenu.Black" parent="android:Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@drawable/blocking_popup_bg_black</item>
+        <item name="android:dropDownWidth">120dp</item>
+    </style>
+
+    <style name="BlockingPopupTheme" parent="PopupTheme">
+        <item name="colorBackgroundFloating">@color/backgroundDark</item>
+        <item name="listPopupWindowStyle">@style/CompactListPopupWindow</item>
+        <item name="android:listPopupWindowStyle">@style/CompactListPopupWindow</item>
+    </style>
+
     <!-- Black theme -->
     <style name="AppTheme.Black">
         <item name="android:navigationBarColor">@color/black</item>
         <item name="android:statusBarColor">@color/black</item>
         <item name="android:windowBackground">@color/black</item>
+        <item name="actionBarPopupTheme">@style/PopupTheme.Black</item>
+        <item name="blockingPopupTheme">@style/BlockingPopupTheme.Black</item>
+        <item name="blockingDialogBackground">@drawable/blocking_popup_bg_black</item>
         <item name="bubbleColor">@color/bubbleBlack</item>
         <item name="colorPrimary">@color/black</item>
         <item name="colorPrimaryDark">@color/black</item>
@@ -81,8 +112,21 @@
     </style>
 
     <style name="PopupTheme.Black">
-        <item name="android:colorBackground">@color/black</item>
+        <item name="android:colorBackground">@color/bubbleBlack</item>
+        <item name="colorBackgroundFloating">@color/bubbleBlack</item>
+        <item name="android:popupBackground">@drawable/blocking_popup_bg_black</item>
         <item name="bubbleColor">@color/bubbleBlack</item>
+    </style>
+
+    <style name="BlockingPopupTheme.Black" parent="PopupTheme.Black">
+        <item name="android:colorBackground">@color/bubbleBlack</item>
+        <item name="colorBackgroundFloating">@color/bubbleBlack</item>
+        <item name="android:popupBackground">@drawable/blocking_popup_bg_black</item>
+        <item name="android:panelBackground">@drawable/blocking_popup_bg_black</item>
+        <item name="listPopupWindowStyle">@style/CompactListPopupWindow.Black</item>
+        <item name="android:listPopupWindowStyle">@style/CompactListPopupWindow.Black</item>
+        <item name="popupMenuStyle">@style/CompactPopupMenu.Black</item>
+        <item name="android:popupMenuStyle">@style/CompactFrameworkPopupMenu.Black</item>
     </style>
 
 </resources>

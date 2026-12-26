@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/save"
+        android:icon="@drawable/ic_check_white_24dp"
+        android:title="@string/blocking_action_save"
+        app:showAsAction="always" />
+
+    <item
+        android:id="@+id/toggleAction"
+        android:title="@string/blocking_rule_convert_to_allow"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/deleteRule"
+        android:title="@string/blocking_rule_delete"
+        android:visible="false"
+        app:showAsAction="never" />
+
+</menu>
