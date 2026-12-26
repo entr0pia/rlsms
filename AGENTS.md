@@ -167,6 +167,9 @@ All commands below assume execution from the repository root using the Gradle Wr
   2. Fallback: Web 302 redirect on `github.com/entr0pia/rlsms/releases/latest` to bypass GitHub API rate limit (60 requests/hr).
   3. Asset Resolution: Extracts real APK download URLs dynamically using regex against `expanded_assets`.
 
+### 7. UI/UX Design & Visual Specification
+- Before modifying layouts, themes, colors, typography, icons, dialogs, or user-facing copy, read and follow the project's visual and interaction specification in [docs/UI_UX_SPEC.md](docs/UI_UX_SPEC.md).
+
 ---
 
 ## 6. Important Gotchas for Coding Agents
