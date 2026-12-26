@@ -1,0 +1,2 @@
+- Fix missing release notes in the update dialog when falling back from GitHub API rate limits
+- Select changelog section matching the device locale and strip Markdown headings and comparison links
