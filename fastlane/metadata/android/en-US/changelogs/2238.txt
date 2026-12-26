@@ -1,0 +1,3 @@
+- Fix body-only blocking rules not pre-filling text when opening the rule editor
+- Preserve input padding and bubble tint when switching between sender and body tabs
+- Replace the blocking rule tester toolbar icon with a clearer bug report icon
